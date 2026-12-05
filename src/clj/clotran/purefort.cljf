@@ -1820,6 +1820,9 @@ end module " mod "
                               :let [gone (vec (remove #(reached [s (:ts %)]) vs))]
                               :when (seq gone)]
                           [s (mapv :ts gone)]))
+        ;; the Lemmis modules this one calls, and those that define its records, whole
+        ext-text (str (apply str (for [[_ syms] (sort-by key ext-used)] (str (:text (ext (first syms))) "\n")))
+                      (apply str (for [[m r] (sort-by key (into {} (map (juxt :module identity) (vals *ext-records*)))) :when (not (contains? ext-used m))] (str (:text r) "\n"))))
         ;; the namespace's module on its own, so a build that links several writes the support module once
         modtext (str
                       "module " mod-name "\n"
@@ -1858,6 +1861,7 @@ end module " mod "
                                  [(fort-ident (name s)) (mapv #(assoc (select-keys % [:name :ts :ret :prints]) :fpure (str/starts-with? (str/triml (:text %)) "pure ")) vs)]))
            :support (support-text *library* (if *library* (str mod-name "_rt") "clotran_pure"))
            :module-text modtext
+           :ext-text ext-text
            :records records
            :emitted emitted
            :pruned pruned
@@ -1870,8 +1874,7 @@ end module " mod "
                              "! one generic name each, one specific procedure per argument type.\n\n"))
                       (support-text *library* (if *library* (str mod-name "_rt") "clotran_pure")) "\n"
                       ;; the Lemmis modules this one calls, whole, before it
-                      (apply str (for [[_ syms] (sort-by key ext-used)] (str (:text (ext (first syms))) "\n")))
-                      (apply str (for [[m r] (sort-by key (into {} (map (juxt :module identity) (vals *ext-records*)))) :when (not (contains? ext-used m))] (str (:text r) "\n")))
+                      ext-text
                       modtext))))
 
 (defn report
