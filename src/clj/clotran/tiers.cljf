@@ -431,8 +431,10 @@ Consumers that fuse: reduce, transduce, run!, every?, some, not-any?, count, int
                 [(symbol (str ns-name) (str (second f))) fnf])
         tops (binding [*ns* (the-ns ns-name)]
                (into {} (for [[s fnf] defns] [s (clotran-ast fnf)])))]
-    (binding [*factories* (set (for [f forms :when (and (seq? f) (= 'defrecord (first f)))]
-                                 (symbol (str ns-name) (str "->" (second f)))))
+    (binding [*factories* (into (set (for [f forms :when (and (seq? f) (= 'defrecord (first f)))]
+                                         (symbol (str ns-name) (str "->" (second f)))))
+                                ;; the factories of the records of the Lemmis modules the file requires
+                                (for [[n r] (lmsface/external-records src text)] (symbol (:lib r) (str "->" n))))
               *record-fields* (into (set (for [f forms :when (and (seq? f) (= 'defrecord (first f)))
                                               fl (nth f 2)]
                                           (keyword (name fl))))

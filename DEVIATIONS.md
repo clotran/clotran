@@ -3114,5 +3114,4 @@ A tier-A function that looks up the fields of a public derived type of a `.lms` 
 field integer(8) or real(8) with a lower-case name) is typed as that record, as if the file had a `defrecord` of it
 (`clotran.lmsface/external-records`, `purefort`, `tiers`). Compiled, the generated module `use`s the type from the Lemmis
 module and does not define its own; interpreted, a Lemmis value is a keyword map and the read is Clojure's. Clojure has
-no such record, since there the type would be a class; the difference is that the file has no `->point` factory
-(construct in Lemmis, read in clotran). **Removal**: none needed while Lemmis is a clotran language.
+no such record, since there the type would be a class; the file builds one with `(g/->point x y)`, a function the Lemmis module's ns defines (a keyword map). **Removal**: none needed while Lemmis is a clotran language.

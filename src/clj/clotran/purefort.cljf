@@ -1748,7 +1748,7 @@ end module " mod "
                     :let [fnf (loader/fn-form f)] :when fnf]
                 [(symbol (str ns-name) (str (second f))) fnf])
         records (merge (into {} (for [[n r] *ext-records*]
-                                  [n {:type (keyword "record" n) :factory nil :ext true :module (:module r)
+                                  [n {:type (keyword "record" n) :factory (symbol (:lib r) (str "->" n)) :ext true :module (:module r)
                                       :fields (mapv (fn [[f t]] [(keyword f) t]) (:fields r))}]))
                        (records-of forms ns-name))
         ;; an external whose name is also one of this file's functions would clash in the module: not called
