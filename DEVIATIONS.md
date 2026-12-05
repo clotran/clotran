@@ -3107,3 +3107,12 @@ compares with the reference itself, not with a real(8).
 **Removal**: correctly rounded real(4) functions (a real(8) result within half a real(8) ulp of a real(4)
 midpoint recomputed, as CORE-MATH does) if the 18 matter; or the processor's real(4) intrinsics, if being
 the processor's matters more than agreeing with `fortran.ops`.
+
+## 100. A record of numbers that a required Lemmis module defines is read like a defrecord, with no defrecord in the file
+
+A tier-A function that looks up the fields of a public derived type of a `.lms` module its ns requires (`(:x p)`, every
+field integer(8) or real(8) with a lower-case name) is typed as that record, as if the file had a `defrecord` of it
+(`clotran.lmsface/external-records`, `purefort`, `tiers`). Compiled, the generated module `use`s the type from the Lemmis
+module and does not define its own; interpreted, a Lemmis value is a keyword map and the read is Clojure's. Clojure has
+no such record, since there the type would be a class; the difference is that the file has no `->point` factory
+(construct in Lemmis, read in clotran). **Removal**: none needed while Lemmis is a clotran language.

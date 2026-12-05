@@ -394,6 +394,9 @@ end module " mod "
 ;; what a library's generated code asks of the running clotran: the
 ;; error flag threaded through every procedure that can fail
 (def ^:dynamic *library* false)
+;; the records of Lemmis modules this file requires, {"point" {:module m :fields [[field :long|:double]] :text t}}:
+;; derived types that live in Fortran, so this module uses them and does not define them (clotran.lmsface)
+(def ^:dynamic *ext-records* {})
 (declare decline)
 
 ;; the support procedures that can fail, and so take `err` in a library
@@ -480,7 +483,7 @@ end module " mod "
   case-insensitive and a function particle would collide with a record
   Particle."
   [t]
-  (str (fort-ident* (name t)) "_t"))
+  (if (contains? *ext-records* (name t)) (fort-ident* (name t)) (str (fort-ident* (name t)) "_t")))
 
 (defn- fort-type [t]
   (if (record-type? t)
@@ -1729,7 +1732,8 @@ end module " mod "
   the library's dispatcher can call the one the argument tags pick."
   ([src] (generate src nil))
   ([src opts]
-   (binding [*library* (boolean (:library opts))]
+   (binding [*library* (boolean (:library opts))
+             *ext-records* (if (:library opts) {} (lmsface/external-records src (clotran-slurp src)))]
      (generate* src))))
 
 (defn- generate* [src]
@@ -1743,7 +1747,10 @@ end module " mod "
         defns (for [f forms :when (and (seq? f) (#{'defn 'defn-} (first f)))
                     :let [fnf (loader/fn-form f)] :when fnf]
                 [(symbol (str ns-name) (str (second f))) fnf])
-        records (records-of forms ns-name)
+        records (merge (into {} (for [[n r] *ext-records*]
+                                  [n {:type (keyword "record" n) :factory nil :ext true :module (:module r)
+                                      :fields (mapv (fn [[f t]] [(keyword f) t]) (:fields r))}]))
+                       (records-of forms ns-name))
         ;; an external whose name is also one of this file's functions would clash in the module: not called
         own-names (set (for [[s _] defns] (fort-ident (name s))))
         ext (into {} (remove (fn [[s _]] (own-names (fort-ident (name s)))) ext))
@@ -1820,13 +1827,15 @@ end module " mod "
                       "  use " (if *library* (str mod-name "_rt") "clotran_pure") "\n"
                       (apply str (for [[m syms] (sort-by key ext-used)]
                                    (str "  use " m ", only: " (str/join ", " (map #(fort-ident (name %)) (sort syms))) "\n")))
+                      (apply str (for [[m r] (sort-by key records) :when (:ext r)]
+                                   (str "  use " (:module r) ", only: " (type-name (:type r)) "\n")))
                       "  implicit none\n"
                       "  private\n"
                       (when *library*
                         (str "  public :: cl_err\n"
                              (apply str (for [[_ vs] (sort-by key emitted) v vs]
                                           (str "  public :: " (:name v) "\n")))))
-                      (apply str (for [[_ r] (sort-by key records)]
+                      (apply str (for [[_ r] (sort-by key (remove (comp :ext val) records))]
                                    (str "  public :: " (type-name (:type r)) "\n"
                                         "  type :: " (type-name (:type r)) "\n"
                                         (apply str (for [[f ft] (:fields r)]
@@ -1862,6 +1871,7 @@ end module " mod "
                       (support-text *library* (if *library* (str mod-name "_rt") "clotran_pure")) "\n"
                       ;; the Lemmis modules this one calls, whole, before it
                       (apply str (for [[_ syms] (sort-by key ext-used)] (str (:text (ext (first syms))) "\n")))
+                      (apply str (for [[m r] (sort-by key (into {} (map (juxt :module identity) (vals *ext-records*)))) :when (not (contains? ext-used m))] (str (:text r) "\n")))
                       modtext))))
 
 (defn report

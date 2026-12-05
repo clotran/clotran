@@ -33,6 +33,26 @@
   (let [rel (str (-> (name lib) (str/replace "." "/") (str/replace "-" "_")) ".lms")]
     (first (filter clotran-file-exists? (map #(str % "/" rel) roots)))))
 
+(defn- ifaces [src text]
+  (let [form (read-string text)
+        ns-name (second form)
+        iface (try (do (require 'lemmis.fortran) (resolve 'lemmis.fortran/interface))
+                   (catch clotran.host.throwable _ nil))]
+    (when iface
+      (for [lib (sort (libs-of form))
+            :let [path (lms-file (roots src ns-name) lib)]
+            :when path
+            :let [i (iface path)]
+            :when i]
+        i))))
+
+(defn external-records
+  "{\"point\" {:module m :fields [[field :long|:double] ...] :text t}} for the public derived types of the Lemmis
+  modules the file requires: a record of numbers that lives in Fortran, which a function may read (:x p) and pass on."
+  [src text]
+  (into {} (for [i (ifaces src text) [n r] (:records i)]
+             [n (assoc r :module (:module i) :text (:text i))])))
+
 (defn externals
   "{ns/name {:module m :versions {ts {:ret :fpure :prints}} :text t}} for the functions of the Lemmis
   modules that the file src (its ns form read from text) requires, which pure Fortran can call; {} when
